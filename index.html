@@ -14,7 +14,7 @@ header{background:#fff;border-bottom:1px solid var(--line);padding:16px 20px;dis
 .brand{font-size:24px;font-weight:950}.actions{display:flex;gap:8px}
 button{font:inherit}.tool{border:1px solid var(--line);background:#fff;border-radius:12px;padding:10px 13px;font-weight:800}
 main{max-width:1250px;margin:auto;padding:16px}
-.tabs{display:flex;gap:8px;margin-bottom:14px}.tab{border:1px solid var(--line);background:#fff;border-radius:12px;padding:11px 16px;font-weight:850}.tab.active{background:#111;color:#fff}
+.tabs{display:flex;gap:8px;margin-bottom:14px}.tab{border:1px solid var(--line);background:#fff;border-radius:12px;padding:11px 16px;font-weight:850}.tab.active{background:#111;color:#fff}.tool:focus,.cell:focus{outline:3px solid #111;outline-offset:2px}
 .card{background:#fff;border:1px solid var(--line);border-radius:20px;padding:18px;margin-bottom:15px;box-shadow:0 5px 20px #0000000b}
 .row{display:flex;justify-content:space-between;align-items:center;gap:12px}.title{font-size:26px;font-weight:950}.sub{font-size:13px;color:var(--muted);margin-top:3px}
 .monthnav{display:flex;align-items:center;gap:8px}.monthnav button{width:44px;height:44px;border:1px solid var(--line);border-radius:12px;background:#fff;font-size:24px}.monthname{font-weight:900;min-width:170px;text-align:center}
@@ -37,7 +37,7 @@ td:first-child{position:sticky;left:0;z-index:2;background:#fff;min-width:210px;
 <div class="top">ONE DAY AT A TIME · ONE YEAR AT A TIME</div>
 <header><div class="brand">ADWAIT'S TRACKER.</div><div class="actions"><button class="tool" onclick="openGoals()">⚙ Goals</button><button class="tool" onclick="exportData()">↥ Backup</button></div></header>
 <main>
-<div class="tabs"><button id="tm" class="tab active" onclick="view('month')">Monthly</button><button id="ty" class="tab" onclick="view('year')">Yearly</button></div>
+<div class="tabs"><button id="tm" class="tab active" onclick="view('month')">Monthly</button><button id="ty" class="tab" onclick="view('year')">Yearly</button><button id="tt" class="tab" onclick="view('task')">Task Progress</button></div>
 
 <section id="monthly">
 <div class="card"><div class="row"><div><div class="title" id="title"></div><div class="sub">Tap a box. A large color selector will appear.</div></div><div class="monthnav"><button onclick="move(-1)">‹</button><div class="monthname" id="mn"></div><button onclick="move(1)">›</button></div></div>
@@ -47,6 +47,14 @@ td:first-child{position:sticky;left:0;z-index:2;background:#fff;min-width:210px;
 </section>
 
 <section id="yearly" style="display:none"><div class="card"><div class="row"><div><div class="title" id="yt"></div><div class="sub">Your complete year at a glance.</div></div><button class="tool" onclick="today()">Today</button></div></div><div class="card"><div class="yeargrid" id="yg"></div></div></section>
+
+<section id="taskView" style="display:none">
+<div class="card"><div class="row"><div><div class="title">TASK YEARLY PROGRESS</div><div class="sub">Choose one goal to see your progress throughout the year.</div></div>
+<select id="taskSelect" class="tool" style="min-width:230px"></select></div></div>
+<div class="card"><div class="stats" id="taskStats"></div>
+<div style="margin-top:16px;overflow:auto"><div id="taskYearGrid" style="display:grid;grid-template-columns:repeat(12,minmax(62px,1fr));gap:8px;min-width:780px"></div></div>
+<div class="legend" style="margin-top:16px"><span><i class="dot green"></i>Done</span><span><i class="dot yellow"></i>Partial</span><span><i class="dot red"></i>Missed</span><span>⬜ Not marked</span></div>
+</div></section>
 </main>
 
 <div class="modal" id="modal" onclick="if(event.target===this)closeGoals()"><div class="sheet"><div class="row"><h2>Edit goals</h2><button class="tool" onclick="closeGoals()">✕</button></div><div class="sub">Your current goals are already loaded.</div><div id="goallist"></div><button class="tool" style="width:100%;margin-top:10px" onclick="addGoal()">＋ Add goal</button><div class="bottom"><button class="tool" onclick="closeGoals()">Cancel</button><button class="primary" onclick="saveGoals()">Save</button></div></div></div>
@@ -79,8 +87,51 @@ function pick(y,m,d,i){selected={y,m,d,i};chosen.textContent=`${data.goals[i]} �
 function choose(s){let k=`${key(selected.y,selected.m,selected.d)}|${selected.i}`;if(s)data.marks[k]=s;else delete data.marks[k];save();closeColor();render();toast(s==='g'?'Marked green':s==='y'?'Marked yellow':s==='r'?'Marked red':'Cleared')}
 function closeColor(){colorModal.classList.remove('open')}
 function move(x){cursor.setMonth(cursor.getMonth()+x);render()}
-function view(v){monthly.style.display=v==='month'?'block':'none';yearly.style.display=v==='year'?'block':'none';tm.classList.toggle('active',v==='month');ty.classList.toggle('active',v==='year');if(v==='year')renderYear()}
-function renderYear(){let y=cursor.getFullYear();yt.textContent=`${y} · YEAR AT A GLANCE`;let out='';for(let m=0;m<12;m++){let n=days(y,m),first=new Date(y,m,1).getDay(),cells='';for(let i=0;i<first;i++)cells+='<div class="blank"></div>';let g=Y=R=0;for(let d=1;d<=n;d++){let a=data.goals.map((_,i)=>status(y,m,d,i));let s=a.includes('r')?'red':a.includes('y')?'yellow':a.length&&a.every(x=>x==='g')?'green':'';if(s==='green')g++;else if(s==='yellow')Y++;else if(s==='red')R++;cells+=`<div class="${s}"></div>`}out+=`<div class="monthcard"><h3>${new Date(y,m,1).toLocaleString(undefined,{month:'long'})}</h3><div class="mini">${cells}</div><div class="pct">${Math.round(g/n*100)}% fully green · ${g} green · ${Y} yellow · ${R} red</div><button class="tool" style="width:100%;margin-top:8px" onclick="cursor=new Date(${y},${m},1);view('month')">Open month</button></div>`}yg.innerHTML=out}
+function view(v){
+ monthly.style.display=v==='month'?'block':'none';
+ yearly.style.display=v==='year'?'block':'none';
+ taskView.style.display=v==='task'?'block':'none';
+ tm.classList.toggle('active',v==='month');
+ ty.classList.toggle('active',v==='year');
+ tt.classList.toggle('active',v==='task');
+ if(v==='year')renderYear();
+ if(v==='task'){renderTaskSelect();renderTaskProgress();}
+}
+function renderYear(){
+ let y=cursor.getFullYear();yt.textContent=`${y} · YEAR AT A GLANCE`;let out='';
+ for(let m=0;m<12;m++){
+  let n=days(y,m),first=new Date(y,m,1).getDay(),cells='';
+  for(let x=0;x<first;x++)cells+='<div class="blank"></div>';
+  for(let d=1;d<=n;d++){
+   let vals=data.goals.map((_,i)=>status(y,m,d,i)).filter(Boolean);
+   let score=vals.length?vals.reduce((a,s)=>a+(s==='g'?1:s==='y'?.5:0),0)/data.goals.length:0;
+   let c=vals.length===0?'':score>=.75?'green':score>=.4?'yellow':'red';
+   cells+=`<div class="${c}" title="${key(y,m,d)} · ${vals.length}/${data.goals.length} marked"></div>`;
+  }
+  out+=`<div class="monthcard"><h3>${new Date(y,m,1).toLocaleString(undefined,{month:'long'})}</h3><div class="mini">${cells}</div><div class="pct">Green ≥75% · Yellow 40–74% · Red &lt;40%</div><button class="tool" style="width:100%;margin-top:8px" onclick="cursor=new Date(${y},${m},1);view('month')">Open month</button></div>`;
+ }
+ yg.innerHTML=out;
+}
+function renderTaskSelect(){
+ const sel=document.getElementById('taskSelect'); if(!sel)return;
+ const old=sel.value;
+ sel.innerHTML=data.goals.map((g,i)=>`<option value="${i}">${i+1}. ${esc(g)}</option>`).join('');
+ if(old!=='' && Number(old)<data.goals.length)sel.value=old;
+ sel.onchange=renderTaskProgress;
+}
+function renderTaskProgress(){
+ const sel=document.getElementById('taskSelect'); if(!sel||!data.goals.length)return;
+ const i=Number(sel.value||0),y=cursor.getFullYear();let g=0,yy=0,r=0,out='';
+ for(let m=0;m<12;m++){
+  const n=days(y,m);let mg=0,my=0,mr=0;
+  for(let d=1;d<=n;d++){const s=status(y,m,d,i);if(s==='g'){g++;mg++}else if(s==='y'){yy++;my++}else if(s==='r'){r++;mr++}}
+  out+=`<div style="background:#f7f6f2;border-radius:12px;padding:10px;text-align:center"><div style="font-weight:900;font-size:12px">${new Date(y,m,1).toLocaleString(undefined,{month:'short'})}</div><div style="font-size:18px;font-weight:950;margin:5px 0">${Math.round(mg/n*100)}%</div><div style="font-size:10px;color:#777">${mg}🟩 ${my}🟨 ${mr}🟥</div></div>`;
+ }
+ const total=data.goals.length*days(y,0); // denominator below is days in year for this task
+ const yearDays=Array.from({length:12},(_,m)=>days(y,m)).reduce((a,b)=>a+b,0);
+ taskStats.innerHTML=`<div class="stat"><b>${Math.round(g/yearDays*100)}%</b><span>Year green rate</span></div><div class="stat"><b>${g}</b><span>Green days</span></div><div class="stat"><b>${yy}</b><span>Yellow days</span></div><div class="stat"><b>${r}</b><span>Red days</span></div>`;
+ taskYearGrid.innerHTML=out;
+}
 function today(){cursor=new Date();cursor.setDate(1);view('month')}
 function openGoals(){goallist.innerHTML='';data.goals.forEach((g,i)=>goallist.insertAdjacentHTML('beforeend',`<div class="goal"><span>${i+1}</span><input value="${esc(g)}"><button class="x" onclick="this.parentElement.remove()">×</button></div>`));modal.classList.add('open')}
 function addGoal(){goallist.insertAdjacentHTML('beforeend',`<div class="goal"><span>+</span><input placeholder="New goal"><button class="x" onclick="this.parentElement.remove()">×</button></div>`)}
