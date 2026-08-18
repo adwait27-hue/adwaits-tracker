@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#111">
+<title>Adwait's Tracker</title>
+<style>
+:root{--bg:#f3f1eb;--card:#fff;--ink:#151515;--muted:#777;--line:#ddd9cf;--green:#39aa59;--yellow:#f2c94c;--red:#e45750}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,Segoe UI,sans-serif}
+.top{background:#111;color:#fff;text-align:center;padding:14px;font-size:13px;font-weight:900;letter-spacing:2px}
+header{background:#fff;border-bottom:1px solid var(--line);padding:16px 20px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:10}
+.brand{font-size:24px;font-weight:950}.actions{display:flex;gap:8px}
+button{font:inherit}.tool{border:1px solid var(--line);background:#fff;border-radius:12px;padding:10px 13px;font-weight:800}
+main{max-width:1250px;margin:auto;padding:16px}
+.tabs{display:flex;gap:8px;margin-bottom:14px}.tab{border:1px solid var(--line);background:#fff;border-radius:12px;padding:11px 16px;font-weight:850}.tab.active{background:#111;color:#fff}.tool:focus,.cell:focus{outline:3px solid #111;outline-offset:2px}
+.card{background:#fff;border:1px solid var(--line);border-radius:20px;padding:18px;margin-bottom:15px;box-shadow:0 5px 20px #0000000b}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px}.title{font-size:26px;font-weight:950}.sub{font-size:13px;color:var(--muted);margin-top:3px}
+.monthnav{display:flex;align-items:center;gap:8px}.monthnav button{width:44px;height:44px;border:1px solid var(--line);border-radius:12px;background:#fff;font-size:24px}.monthname{font-weight:900;min-width:170px;text-align:center}
+.legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:14px;font-size:12px;font-weight:750}.dot{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:4px;border:1px solid #bbb}.green{background:var(--green)!important;border-color:var(--green)!important}.yellow{background:var(--yellow)!important;border-color:var(--yellow)!important}.red{background:var(--red)!important;border-color:var(--red)!important}
+.scroll{overflow:auto;-webkit-overflow-scrolling:touch;padding-bottom:5px}
+table{border-collapse:separate;border-spacing:4px;min-width:1050px;width:100%}
+th{font-size:11px;color:#777;height:35px;background:#fff}th:first-child{position:sticky;left:0;z-index:3;text-align:left;min-width:210px}
+td:first-child{position:sticky;left:0;z-index:2;background:#fff;min-width:210px;font-size:14px;font-weight:850;padding:8px;border-right:1px solid var(--line)}
+.cell{width:32px;height:42px;border-radius:8px;background:#fff;border:1px solid #d5d1c7;padding:0;touch-action:manipulation}
+.cell:active{transform:scale(.94)}
+.hint{margin-top:13px;text-align:center;font-size:12px;color:#777;font-weight:700}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-top:15px}.stat{background:#f7f6f2;border-radius:13px;padding:12px}.stat b{display:block;font-size:20px}.stat span{font-size:11px;color:#777}
+.yeargrid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.monthcard{border:1px solid var(--line);border-radius:16px;padding:12px}.monthcard h3{margin:0 0 9px;font-size:15px}.mini{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}.mini div{aspect-ratio:1;border-radius:4px;background:#eee;border:1px solid #ddd}.mini .blank{background:transparent;border:0}.pct{font-size:11px;color:#777;font-weight:700;margin-top:8px}
+.modal{display:none;position:fixed;inset:0;background:#0008;z-index:50;align-items:flex-end}.modal.open{display:flex}.sheet{background:#fff;width:100%;max-width:650px;margin:auto 0 0;border-radius:24px 24px 0 0;padding:20px;max-height:85vh;overflow:auto}.sheet h2{margin:0}.goal{display:flex;gap:8px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:9px;margin-top:8px}.goal input{flex:1;border:0;outline:0;font-weight:700;font-size:15px}.x{border:0;background:none;font-size:22px;color:#888}.bottom{display:flex;gap:8px;margin-top:14px}.primary{background:#111;color:#fff;border:0;border-radius:12px;padding:12px 16px;font-weight:850}.toast{display:none;position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#111;color:#fff;padding:11px 16px;border-radius:12px;z-index:80;font-size:13px}
+@media(max-width:700px){.yeargrid{grid-template-columns:repeat(2,1fr)}.stats{grid-template-columns:repeat(2,1fr)}.brand{font-size:20px}.title{font-size:22px}}
+@media(max-width:450px){.yeargrid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="top">ONE DAY AT A TIME · ONE YEAR AT A TIME</div>
+<header><div class="brand">ADWAIT'S TRACKER.</div><div class="actions"><button class="tool" onclick="openGoals()">⚙ Goals</button><button class="tool" onclick="exportData()">↥ Backup</button></div></header>
+<main>
+<div class="tabs"><button id="tm" class="tab active" onclick="view('month')">Monthly</button><button id="ty" class="tab" onclick="view('year')">Yearly</button><button id="tt" class="tab" onclick="view('task')">Task Progress</button></div>
+
+<section id="monthly">
+<div class="card"><div class="row"><div><div class="title" id="title"></div><div class="sub">Tap a box. A large color selector will appear.</div></div><div class="monthnav"><button onclick="move(-1)">‹</button><div class="monthname" id="mn"></div><button onclick="move(1)">›</button></div></div>
+<div class="legend"><span><i class="dot green"></i>Green = done</span><span><i class="dot yellow"></i>Yellow = partial</span><span><i class="dot red"></i>Red = missed</span><span>⬜ = clear</span></div></div>
+
+<div class="card"><div class="scroll"><table id="table"></table></div><div class="hint">Tap any box → choose GREEN / YELLOW / RED / CLEAR</div><div class="stats" id="stats"></div></div>
+</section>
+
+<section id="yearly" style="display:none"><div class="card"><div class="row"><div><div class="title" id="yt"></div><div class="sub">Your complete year at a glance.</div></div><button class="tool" onclick="today()">Today</button></div></div><div class="card"><div class="yeargrid" id="yg"></div></div></section>
+
+<section id="taskView" style="display:none">
+<div class="card"><div class="row"><div><div class="title">TASK YEARLY PROGRESS</div><div class="sub">Choose one goal to see your progress throughout the year.</div></div>
+<select id="taskSelect" class="tool" style="min-width:230px"></select></div></div>
+<div class="card"><div class="stats" id="taskStats"></div>
+<div style="margin-top:16px;overflow:auto"><div id="taskYearGrid" style="display:grid;grid-template-columns:repeat(12,minmax(62px,1fr));gap:8px;min-width:780px"></div></div>
+<div class="legend" style="margin-top:16px"><span><i class="dot green"></i>Done</span><span><i class="dot yellow"></i>Partial</span><span><i class="dot red"></i>Missed</span><span>⬜ Not marked</span></div>
+</div></section>
+</main>
+
+<div class="modal" id="modal" onclick="if(event.target===this)closeGoals()"><div class="sheet"><div class="row"><h2>Edit goals</h2><button class="tool" onclick="closeGoals()">✕</button></div><div class="sub">Your current goals are already loaded.</div><div id="goallist"></div><button class="tool" style="width:100%;margin-top:10px" onclick="addGoal()">＋ Add goal</button><div class="bottom"><button class="tool" onclick="closeGoals()">Cancel</button><button class="primary" onclick="saveGoals()">Save</button></div></div></div>
+
+<div class="modal" id="colorModal" onclick="if(event.target===this)closeColor()"><div class="sheet"><div class="row"><div><h2>Mark this box</h2><div class="sub" id="chosen"></div></div><button class="tool" onclick="closeColor()">✕</button></div><div style="display:grid;gap:10px;margin-top:18px"><button class="primary green" style="height:58px;border-radius:14px;color:#fff" onclick="choose('g')">🟩 GREEN — Done</button><button class="primary yellow" style="height:58px;border-radius:14px;color:#111" onclick="choose('y')">🟨 YELLOW — Partial</button><button class="primary red" style="height:58px;border-radius:14px;color:#fff" onclick="choose('r')">🟥 RED — Missed</button><button class="tool" style="height:50px" onclick="choose('')">⬜ CLEAR / RESET</button></div></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const KEY='adwaits-tracker-v2';
+const imported={
+"goals":["Study as per weekly plan","Eat clean","Screen time(socials)","Strength training/Cardio","Sleep","Meditate","No"],
+"marks":{"2026-08-01|0":"g","2026-08-17|0":"g","2026-08-17|1":"g","2026-08-03|0":"y","2026-08-29|0":"g","2026-08-13|2":"y","2026-08-10|0":"r","2026-08-20|0":"y","2026-08-24|0":"g","2026-08-26|1":"g","2026-08-26|2":"g","2026-08-26|3":"g"}};
+let data=JSON.parse(localStorage.getItem(KEY)||'null')||imported;
+let cursor=new Date(2026,7,1), selected=null;
+function save(){localStorage.setItem(KEY,JSON.stringify(data))}
+function key(y,m,d){return `${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`}
+function days(y,m){return new Date(y,m+1,0).getDate()}
+function label(){return cursor.toLocaleString(undefined,{month:'long',year:'numeric'})}
+function status(y,m,d,i){return data.marks[`${key(y,m,d)}|${i}`]||''}
+function render(){
+ let y=cursor.getFullYear(),m=cursor.getMonth(),n=days(y,m);
+ title.textContent=label();mn.textContent=label();
+ let h='<thead><tr><th>GOAL</th>';for(let d=1;d<=n;d++){let w=new Date(y,m,d).toLocaleString(undefined,{weekday:'short'});h+=`<th>${d}<br>${w[0]}</th>`}h+='</tr></thead><tbody>';
+ data.goals.forEach((g,i)=>{h+=`<tr><td>${esc(g)}</td>`;for(let d=1;d<=n;d++){let s=status(y,m,d,i),c=s==='g'?'green':s==='y'?'yellow':s==='r'?'red':'';h+=`<td><button class="cell ${c}" onclick="pick(${y},${m},${d},${i})"></button></td>`}h+='</tr>'});table.innerHTML=h+'</tbody>';
+ let G=count('g'),Y=count('y'),R=count('r'),T=data.goals.length*n;stats.innerHTML=`<div class="stat"><b>${Math.round(G/Math.max(T,1)*100)}%</b><span>Green rate</span></div><div class="stat"><b>${G}</b><span>Green</span></div><div class="stat"><b>${Y}</b><span>Yellow</span></div><div class="stat"><b>${R}</b><span>Red</span></div>`;
+ renderYear();
+}
+function count(s){let y=cursor.getFullYear(),m=cursor.getMonth(),n=days(y,m),z=0;data.goals.forEach((g,i)=>{for(let d=1;d<=n;d++)if(status(y,m,d,i)===s)z++});return z}
+function pick(y,m,d,i){selected={y,m,d,i};chosen.textContent=`${data.goals[i]} · ${key(y,m,d)}`;colorModal.classList.add('open')}
+function choose(s){let k=`${key(selected.y,selected.m,selected.d)}|${selected.i}`;if(s)data.marks[k]=s;else delete data.marks[k];save();closeColor();render();toast(s==='g'?'Marked green':s==='y'?'Marked yellow':s==='r'?'Marked red':'Cleared')}
+function closeColor(){colorModal.classList.remove('open')}
+function move(x){cursor.setMonth(cursor.getMonth()+x);render()}
+function view(v){
+ monthly.style.display=v==='month'?'block':'none';
+ yearly.style.display=v==='year'?'block':'none';
+ taskView.style.display=v==='task'?'block':'none';
+ tm.classList.toggle('active',v==='month');
+ ty.classList.toggle('active',v==='year');
+ tt.classList.toggle('active',v==='task');
+ if(v==='year')renderYear();
+ if(v==='task'){renderTaskSelect();renderTaskProgress();}
+}
+function renderYear(){
+ let y=cursor.getFullYear();yt.textContent=`${y} · YEAR AT A GLANCE`;let out='';
+ for(let m=0;m<12;m++){
+  let n=days(y,m),first=new Date(y,m,1).getDay(),cells='';
+  for(let x=0;x<first;x++)cells+='<div class="blank"></div>';
+  for(let d=1;d<=n;d++){
+   let vals=data.goals.map((_,i)=>status(y,m,d,i)).filter(Boolean);
+   let score=vals.length?vals.reduce((a,s)=>a+(s==='g'?1:s==='y'?.5:0),0)/data.goals.length:0;
+   let c=vals.length===0?'':score>=.75?'green':score>=.4?'yellow':'red';
+   cells+=`<div class="${c}" title="${key(y,m,d)} · ${vals.length}/${data.goals.length} marked"></div>`;
+  }
+  out+=`<div class="monthcard"><h3>${new Date(y,m,1).toLocaleString(undefined,{month:'long'})}</h3><div class="mini">${cells}</div><div class="pct">Green ≥75% · Yellow 40–74% · Red &lt;40%</div><button class="tool" style="width:100%;margin-top:8px" onclick="cursor=new Date(${y},${m},1);view('month')">Open month</button></div>`;
+ }
+ yg.innerHTML=out;
+}
+function renderTaskSelect(){
+ const sel=document.getElementById('taskSelect'); if(!sel)return;
+ const old=sel.value;
+ sel.innerHTML=data.goals.map((g,i)=>`<option value="${i}">${i+1}. ${esc(g)}</option>`).join('');
+ if(old!=='' && Number(old)<data.goals.length)sel.value=old;
+ sel.onchange=renderTaskProgress;
+}
+function renderTaskProgress(){
+ const sel=document.getElementById('taskSelect'); if(!sel||!data.goals.length)return;
+ const i=Number(sel.value||0),y=cursor.getFullYear();let g=0,yy=0,r=0,out='';
+ for(let m=0;m<12;m++){
+  const n=days(y,m);let mg=0,my=0,mr=0;
+  for(let d=1;d<=n;d++){const s=status(y,m,d,i);if(s==='g'){g++;mg++}else if(s==='y'){yy++;my++}else if(s==='r'){r++;mr++}}
+  out+=`<div style="background:#f7f6f2;border-radius:12px;padding:10px;text-align:center"><div style="font-weight:900;font-size:12px">${new Date(y,m,1).toLocaleString(undefined,{month:'short'})}</div><div style="font-size:18px;font-weight:950;margin:5px 0">${Math.round(mg/n*100)}%</div><div style="font-size:10px;color:#777">${mg}🟩 ${my}🟨 ${mr}🟥</div></div>`;
+ }
+ const total=data.goals.length*days(y,0); // denominator below is days in year for this task
+ const yearDays=Array.from({length:12},(_,m)=>days(y,m)).reduce((a,b)=>a+b,0);
+ taskStats.innerHTML=`<div class="stat"><b>${Math.round(g/yearDays*100)}%</b><span>Year green rate</span></div><div class="stat"><b>${g}</b><span>Green days</span></div><div class="stat"><b>${yy}</b><span>Yellow days</span></div><div class="stat"><b>${r}</b><span>Red days</span></div>`;
+ taskYearGrid.innerHTML=out;
+}
+function today(){cursor=new Date();cursor.setDate(1);view('month')}
+function openGoals(){goallist.innerHTML='';data.goals.forEach((g,i)=>goallist.insertAdjacentHTML('beforeend',`<div class="goal"><span>${i+1}</span><input value="${esc(g)}"><button class="x" onclick="this.parentElement.remove()">×</button></div>`));modal.classList.add('open')}
+function addGoal(){goallist.insertAdjacentHTML('beforeend',`<div class="goal"><span>+</span><input placeholder="New goal"><button class="x" onclick="this.parentElement.remove()">×</button></div>`)}
+function saveGoals(){let a=[...goallist.querySelectorAll('input')].map(x=>x.value.trim()).filter(Boolean);if(!a.length){toast('Add at least one goal');return}data.goals=a;save();closeGoals();render();toast('Goals saved')}
+function closeGoals(){modal.classList.remove('open')}
+function exportData(){let b=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='adwaits-tracker-backup.json';a.click();toast('Backup downloaded')}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[c]))}
+function toast(s){let t=document.getElementById('toast');t.textContent=s;t.style.display='block';clearTimeout(window.tt);window.tt=setTimeout(()=>t.style.display='none',1600)}
+render();
+</script>
+</body></html>
