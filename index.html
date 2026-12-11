@@ -24,7 +24,7 @@ table{border-collapse:separate;border-spacing:4px;min-width:1050px;width:100%}
 th{font-size:11px;color:#777;height:35px;background:#fff}th:first-child{position:sticky;left:0;z-index:3;text-align:left;min-width:210px}
 td:first-child{position:sticky;left:0;z-index:2;background:#fff;min-width:210px;font-size:14px;font-weight:850;padding:8px;border-right:1px solid var(--line)}
 .cell{width:32px;height:42px;border-radius:8px;background:#fff;border:1px solid #d5d1c7;padding:0;touch-action:manipulation}
-.cell:active{transform:scale(.94)}
+.cell:active{transform:scale(.94)}.cell.disabled{display:inline-block;background:#f3f1eb;border:1px solid #eee;opacity:.35;pointer-events:none}
 .hint{margin-top:13px;text-align:center;font-size:12px;color:#777;font-weight:700}
 .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-top:15px}.stat{background:#f7f6f2;border-radius:13px;padding:12px}.stat b{display:block;font-size:20px}.stat span{font-size:11px;color:#777}
 .yeargrid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.monthcard{border:1px solid var(--line);border-radius:16px;padding:12px}.monthcard h3{margin:0 0 9px;font-size:15px}.mini{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}.mini div{aspect-ratio:1;border-radius:4px;background:#eee;border:1px solid #ddd}.mini .blank{background:transparent;border:0}.pct{font-size:11px;color:#777;font-weight:700;margin-top:8px}
@@ -40,7 +40,7 @@ td:first-child{position:sticky;left:0;z-index:2;background:#fff;min-width:210px;
 <div class="tabs"><button id="tm" class="tab active" onclick="view('month')">Monthly</button><button id="ty" class="tab" onclick="view('year')">Yearly</button><button id="tt" class="tab" onclick="view('task')">Task Progress</button></div>
 
 <section id="monthly">
-<div class="card"><div class="row"><div><div class="title" id="title"></div><div class="sub">Tap a box. A large color selector will appear.</div></div><div class="monthnav"><button onclick="move(-1)">‹</button><div class="monthname" id="mn"></div><button onclick="move(1)">›</button></div></div>
+<div class="card"><div class="row"><div><div class="title" id="title"></div><div class="sub">Tracking starts 12 December 2026. Your last logged date opens automatically.</div></div><div class="monthnav"><button onclick="move(-1)">‹</button><div class="monthname" id="mn"></div><button onclick="move(1)">›</button></div></div>
 <div class="legend"><span><i class="dot green"></i>Green = done</span><span><i class="dot yellow"></i>Yellow = partial</span><span><i class="dot red"></i>Red = missed</span><span>⬜ = clear</span></div></div>
 
 <div class="card"><div class="scroll"><table id="table"></table></div><div class="hint">Tap any box → choose GREEN / YELLOW / RED / CLEAR</div><div class="stats" id="stats"></div></div>
@@ -64,11 +64,22 @@ td:first-child{position:sticky;left:0;z-index:2;background:#fff;min-width:210px;
 
 <script>
 const KEY='adwaits-tracker-v2';
+const START_DATE='2026-12-12';
+const LAST_DATE_KEY='adwaits-tracker-last-date-v1';
 const imported={
 "goals":["Study as per weekly plan","Eat clean","Screen time(socials)","Strength training/Cardio","Sleep","Meditate","No"],
 "marks":{"2026-08-01|0":"g","2026-08-17|0":"g","2026-08-17|1":"g","2026-08-03|0":"y","2026-08-29|0":"g","2026-08-13|2":"y","2026-08-10|0":"r","2026-08-20|0":"y","2026-08-24|0":"g","2026-08-26|1":"g","2026-08-26|2":"g","2026-08-26|3":"g"}};
 let data=JSON.parse(localStorage.getItem(KEY)||'null')||imported;
-let cursor=new Date(2026,7,1), selected=null;
+let cursor=new Date(2026,11,1), selected=null;
+function dateISO(y,m,d){return `${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`}
+function activeDate(y,m,d){return dateISO(y,m,d)>=START_DATE}
+function initialDate(){
+ const saved=localStorage.getItem(LAST_DATE_KEY);
+ if(saved && saved>=START_DATE) return saved;
+ const marked=Object.keys(data.marks||{}).map(k=>k.split('|')[0]).filter(k=>k>=START_DATE).sort();
+ return marked.length?marked[marked.length-1]:START_DATE;
+}
+{const d=initialDate().split('-').map(Number);cursor=new Date(d[0],d[1]-1,1)}
 function save(){localStorage.setItem(KEY,JSON.stringify(data))}
 function key(y,m,d){return `${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`}
 function days(y,m){return new Date(y,m+1,0).getDate()}
@@ -77,16 +88,16 @@ function status(y,m,d,i){return data.marks[`${key(y,m,d)}|${i}`]||''}
 function render(){
  let y=cursor.getFullYear(),m=cursor.getMonth(),n=days(y,m);
  title.textContent=label();mn.textContent=label();
- let h='<thead><tr><th>GOAL</th>';for(let d=1;d<=n;d++){let w=new Date(y,m,d).toLocaleString(undefined,{weekday:'short'});h+=`<th>${d}<br>${w[0]}</th>`}h+='</tr></thead><tbody>';
- data.goals.forEach((g,i)=>{h+=`<tr><td>${esc(g)}</td>`;for(let d=1;d<=n;d++){let s=status(y,m,d,i),c=s==='g'?'green':s==='y'?'yellow':s==='r'?'red':'';h+=`<td><button class="cell ${c}" onclick="pick(${y},${m},${d},${i})"></button></td>`}h+='</tr>'});table.innerHTML=h+'</tbody>';
- let G=count('g'),Y=count('y'),R=count('r'),T=data.goals.length*n;stats.innerHTML=`<div class="stat"><b>${Math.round(G/Math.max(T,1)*100)}%</b><span>Green rate</span></div><div class="stat"><b>${G}</b><span>Green</span></div><div class="stat"><b>${Y}</b><span>Yellow</span></div><div class="stat"><b>${R}</b><span>Red</span></div>`;
+ let h='<thead><tr><th>GOAL</th>';for(let d=1;d<=n;d++){let w=new Date(y,m,d).toLocaleString(undefined,{weekday:'short'});h+=`<th>${activeDate(y,m,d)?d:'·'}<br>${activeDate(y,m,d)?w[0]:''}</th>`}h+='</tr></thead><tbody>';
+ data.goals.forEach((g,i)=>{h+=`<tr><td>${esc(g)}</td>`;for(let d=1;d<=n;d++){let active=activeDate(y,m,d),s=active?status(y,m,d,i):'',c=s==='g'?'green':s==='y'?'yellow':s==='r'?'red':'';h+=`<td>${active?`<button class="cell ${c}" onclick="pick(${y},${m},${d},${i})"></button>`:'<span class="cell disabled" aria-hidden="true"></span>'}</td>`}h+='</tr>'});table.innerHTML=h+'</tbody>';
+ let G=count('g'),Y=count('y'),R=count('r'),activeDays=Array.from({length:n},(_,i)=>i+1).filter(d=>activeDate(y,m,d)).length,T=data.goals.length*activeDays;stats.innerHTML=`<div class="stat"><b>${Math.round(G/Math.max(T,1)*100)}%</b><span>Green rate</span></div><div class="stat"><b>${G}</b><span>Green</span></div><div class="stat"><b>${Y}</b><span>Yellow</span></div><div class="stat"><b>${R}</b><span>Red</span></div>`;
  renderYear();
 }
-function count(s){let y=cursor.getFullYear(),m=cursor.getMonth(),n=days(y,m),z=0;data.goals.forEach((g,i)=>{for(let d=1;d<=n;d++)if(status(y,m,d,i)===s)z++});return z}
-function pick(y,m,d,i){selected={y,m,d,i};chosen.textContent=`${data.goals[i]} · ${key(y,m,d)}`;colorModal.classList.add('open')}
-function choose(s){let k=`${key(selected.y,selected.m,selected.d)}|${selected.i}`;if(s)data.marks[k]=s;else delete data.marks[k];save();closeColor();render();toast(s==='g'?'Marked green':s==='y'?'Marked yellow':s==='r'?'Marked red':'Cleared')}
+function count(s){let y=cursor.getFullYear(),m=cursor.getMonth(),n=days(y,m),z=0;data.goals.forEach((g,i)=>{for(let d=1;d<=n;d++)if(activeDate(y,m,d)&&status(y,m,d,i)===s)z++});return z}
+function pick(y,m,d,i){if(!activeDate(y,m,d))return;selected={y,m,d,i};chosen.textContent=`${data.goals[i]} · ${key(y,m,d)}`;colorModal.classList.add('open')}
+function choose(s){let k=`${key(selected.y,selected.m,selected.d)}|${selected.i}`;if(s)data.marks[k]=s;else delete data.marks[k];localStorage.setItem(LAST_DATE_KEY,key(selected.y,selected.m,selected.d));save();closeColor();render();toast(s==='g'?'Marked green':s==='y'?'Marked yellow':s==='r'?'Marked red':'Cleared')}
 function closeColor(){colorModal.classList.remove('open')}
-function move(x){cursor.setMonth(cursor.getMonth()+x);render()}
+function move(x){let next=new Date(cursor.getFullYear(),cursor.getMonth()+x,1);if(next<new Date(2026,11,1))return;cursor=next;render()}
 function view(v){
  monthly.style.display=v==='month'?'block':'none';
  yearly.style.display=v==='year'?'block':'none';
@@ -103,6 +114,7 @@ function renderYear(){
   let n=days(y,m),first=new Date(y,m,1).getDay(),cells='';
   for(let x=0;x<first;x++)cells+='<div class="blank"></div>';
   for(let d=1;d<=n;d++){
+   if(!activeDate(y,m,d)){cells+='<div class="blank"></div>';continue}
    let vals=data.goals.map((_,i)=>status(y,m,d,i)).filter(Boolean);
    let score=vals.length?vals.reduce((a,s)=>a+(s==='g'?1:s==='y'?.5:0),0)/data.goals.length:0;
    let c=vals.length===0?'':score>=.75?'green':score>=.4?'yellow':'red';
@@ -132,7 +144,7 @@ function renderTaskProgress(){
  taskStats.innerHTML=`<div class="stat"><b>${Math.round(g/yearDays*100)}%</b><span>Year green rate</span></div><div class="stat"><b>${g}</b><span>Green days</span></div><div class="stat"><b>${yy}</b><span>Yellow days</span></div><div class="stat"><b>${r}</b><span>Red days</span></div>`;
  taskYearGrid.innerHTML=out;
 }
-function today(){cursor=new Date();cursor.setDate(1);view('month')}
+function today(){let d=initialDate().split('-').map(Number);cursor=new Date(d[0],d[1]-1,1);view('month')}
 function openGoals(){goallist.innerHTML='';data.goals.forEach((g,i)=>goallist.insertAdjacentHTML('beforeend',`<div class="goal"><span>${i+1}</span><input value="${esc(g)}"><button class="x" onclick="this.parentElement.remove()">×</button></div>`));modal.classList.add('open')}
 function addGoal(){goallist.insertAdjacentHTML('beforeend',`<div class="goal"><span>+</span><input placeholder="New goal"><button class="x" onclick="this.parentElement.remove()">×</button></div>`)}
 function saveGoals(){let a=[...goallist.querySelectorAll('input')].map(x=>x.value.trim()).filter(Boolean);if(!a.length){toast('Add at least one goal');return}data.goals=a;save();closeGoals();render();toast('Goals saved')}
